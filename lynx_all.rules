@@ -1,0 +1,214 @@
+# Lynx Ransomware — Suricata/Snort IDS Rules
+# TLP:CLEAR | June 2, 2026
+# Author: Independent CTI researcher
+# Reference: https://github.com/[your-repo]/lynx-ransomware-cti
+#
+# SID range: 9000001 - 9000020
+# Category: trojan-activity / policy-violation
+#
+# Rules:
+#   9000001 - Lynx panel HTTP ETag fingerprint (port 443)
+#   9000002 - Lynx panel HTTP ETag fingerprint (port 80)
+#   9000003 - Lynx victim portal domain (ransom.it-dep.com)
+#   9000004 - Lynx panel domain (cve.it-dep.com)
+#   9000005 - Lynx management domain (m.it-dep.com)
+#   9000006 - Lynx leak site clearnet (lynxblog.net)
+#   9000007 - Lynx operator VPS IP direct connection
+#   9000008 - Lynx chat onion address pattern (DNS)
+#   9000009 - Lynx blog onion address pattern (DNS)
+#   9000010 - Lynx it-dep.com wildcard (any subdomain)
+#   9000011 - Lynx panel TLS cert fingerprint
+#   9000012 - Lynx ransom note HTTP request pattern
+
+# ---------------------------------------------------------------
+# NETWORK INFRASTRUCTURE RULES
+# ---------------------------------------------------------------
+
+# Rule 9000001: Panel ETag fingerprint on HTTPS (port 443)
+# The ETag W/"4be-6252baa087061" is unique to the Lynx operator's
+# nginx panel content, confirmed stable May–June 2026.
+alert http any any -> any 443 (
+    msg:"LYNX Ransomware - Operator Panel ETag Fingerprint (HTTPS:443)";
+    flow:established,to_server;
+    http.response_line; content:"200";
+    http.header; content:"4be-6252baa087061";
+    classtype:trojan-activity;
+    sid:9000001; rev:1;
+    metadata:affected_product Windows,
+              attack_target Server,
+              created_at 2026_06_02,
+              deployment Perimeter,
+              signature_severity Critical,
+              tlp CLEAR,
+              mitre_tactic impact,
+              mitre_technique T1486;
+)
+
+# Rule 9000002: Panel ETag fingerprint on HTTP (port 80)
+alert http any any -> any 80 (
+    msg:"LYNX Ransomware - Operator Panel ETag Fingerprint (HTTP:80)";
+    flow:established,to_server;
+    http.response_line; content:"200";
+    http.header; content:"43e-6249adf3a1b20-gzip";
+    classtype:trojan-activity;
+    sid:9000002; rev:1;
+    metadata:affected_product Windows,
+              attack_target Server,
+              created_at 2026_06_02,
+              deployment Perimeter,
+              signature_severity Critical,
+              tlp CLEAR;
+)
+
+# Rule 9000003: DNS lookup for Lynx victim portal
+alert dns any any -> any any (
+    msg:"LYNX Ransomware - DNS Query for Victim Portal ransom.it-dep.com";
+    dns.query; content:"ransom.it-dep.com"; nocase;
+    classtype:trojan-activity;
+    sid:9000003; rev:1;
+    metadata:affected_product Windows,
+              attack_target Client,
+              created_at 2026_06_02,
+              deployment Internal,
+              signature_severity Critical,
+              tlp CLEAR;
+)
+
+# Rule 9000004: DNS lookup for Lynx panel domain
+alert dns any any -> any any (
+    msg:"LYNX Ransomware - DNS Query for Panel Domain cve.it-dep.com";
+    dns.query; content:"cve.it-dep.com"; nocase;
+    classtype:trojan-activity;
+    sid:9000004; rev:1;
+    metadata:affected_product Windows,
+              created_at 2026_06_02,
+              signature_severity High,
+              tlp CLEAR;
+)
+
+# Rule 9000005: DNS lookup for Lynx management subdomain
+alert dns any any -> any any (
+    msg:"LYNX Ransomware - DNS Query for Management Domain m.it-dep.com";
+    dns.query; content:"m.it-dep.com"; nocase;
+    classtype:trojan-activity;
+    sid:9000005; rev:1;
+    metadata:affected_product Windows,
+              created_at 2026_06_02,
+              signature_severity High,
+              tlp CLEAR;
+)
+
+# Rule 9000006: DNS lookup for Lynx clearnet leak site
+alert dns any any -> any any (
+    msg:"LYNX Ransomware - DNS Query for Leak Site lynxblog.net";
+    dns.query; content:"lynxblog.net"; nocase;
+    classtype:trojan-activity;
+    sid:9000006; rev:1;
+    metadata:affected_product Windows,
+              attack_target Client,
+              created_at 2026_06_02,
+              deployment Internal,
+              signature_severity High,
+              tlp CLEAR;
+)
+
+# Rule 9000007: Direct connection to Lynx operator VPS
+# 79.143.185.122 hosts the victim portal, admin panel, and personal domains
+alert ip any any -> 79.143.185.122 any (
+    msg:"LYNX Ransomware - Connection to Known Operator VPS 79.143.185.122";
+    classtype:trojan-activity;
+    sid:9000007; rev:1;
+    metadata:affected_product Windows,
+              attack_target Client,
+              created_at 2026_06_02,
+              deployment Perimeter,
+              signature_severity Critical,
+              tlp CLEAR;
+)
+
+# Rule 9000008: DNS lookup pattern for Lynx chat onion addresses
+# All 8 chat onion addresses begin with "lynxchat"
+alert dns any any -> any any (
+    msg:"LYNX Ransomware - DNS Query for Lynx Chat Onion Pattern";
+    dns.query; content:"lynxchat"; nocase;
+    classtype:trojan-activity;
+    sid:9000008; rev:1;
+    metadata:created_at 2026_06_02,
+              signature_severity High,
+              tlp CLEAR;
+)
+
+# Rule 9000009: DNS lookup pattern for Lynx blog onion addresses
+alert dns any any -> any any (
+    msg:"LYNX Ransomware - DNS Query for Lynx Blog Onion Pattern";
+    dns.query; content:"lynxblog"; nocase;
+    classtype:trojan-activity;
+    sid:9000009; rev:1;
+    metadata:created_at 2026_06_02,
+              signature_severity Medium,
+              tlp CLEAR;
+)
+
+# Rule 9000010: Any subdomain of it-dep.com (Lynx operator domain)
+alert dns any any -> any any (
+    msg:"LYNX Ransomware - DNS Query for it-dep.com Operator Domain";
+    dns.query; content:"it-dep.com"; nocase;
+    classtype:trojan-activity;
+    sid:9000010; rev:1;
+    metadata:created_at 2026_06_02,
+              signature_severity High,
+              tlp CLEAR;
+)
+
+# ---------------------------------------------------------------
+# TLS/CERTIFICATE RULES
+# ---------------------------------------------------------------
+
+# Rule 9000011: Lynx operator self-signed TLS certificate
+# CN=cve, O=myVesta Control Panel — unique to operator's VPS
+# Fingerprint: c1dd377b16be897636a006c32924e4ccd2396a1c592d48ac5dfcb250f09931f5
+alert tls any any -> any any (
+    msg:"LYNX Ransomware - Operator Self-Signed myVesta Certificate (CN=cve)";
+    tls.cert_subject; content:"CN=cve"; nocase;
+    tls.cert_issuer; content:"myVesta Control Panel"; nocase;
+    classtype:trojan-activity;
+    sid:9000011; rev:1;
+    metadata:created_at 2026_06_02,
+              signature_severity High,
+              tlp CLEAR;
+)
+
+# ---------------------------------------------------------------
+# HTTP BEHAVIOR RULES
+# ---------------------------------------------------------------
+
+# Rule 9000012: HTTP request to Lynx victim portal path
+alert http any any -> any any (
+    msg:"LYNX Ransomware - HTTP Request to Victim Portal Path";
+    flow:established,to_server;
+    http.host; content:"ransom.it-dep.com"; nocase;
+    classtype:trojan-activity;
+    sid:9000012; rev:1;
+    metadata:created_at 2026_06_02,
+              signature_severity Critical,
+              tlp CLEAR;
+)
+
+# ---------------------------------------------------------------
+# FILE-BASED NETWORK INDICATORS
+# ---------------------------------------------------------------
+
+# Rule 9000013: SMB file extension pattern (network share encryption)
+# Detects .LYNX file creation over SMB — indicates network share encryption
+alert smb any any -> any any (
+    msg:"LYNX Ransomware - .LYNX File Extension Detected over SMB (Network Share Encryption)";
+    content:".LYNX";
+    classtype:trojan-activity;
+    sid:9000013; rev:1;
+    metadata:attack_target Server,
+              created_at 2026_06_02,
+              deployment Internal,
+              signature_severity Critical,
+              tlp CLEAR,
+              mitre_technique T1486;
+)

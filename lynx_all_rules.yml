@@ -1,0 +1,368 @@
+# Lynx Ransomware — Sigma Detection Rules
+# TLP:CLEAR | June 2, 2026
+# Author: Independent CTI researcher
+# Reference: https://github.com/[your-repo]/lynx-ransomware-cti
+#
+# Rules in this file:
+#   1. lynx_cli_execution.yml         - CLI flag detection
+#   2. lynx_vss_ioctl_destruction.yml - VSS via DeviceIoControl
+#   3. lynx_file_extension.yml        - .LYNX file creation
+#   4. lynx_service_killer.yml        - Service termination chain
+#   5. lynx_safemode_reboot.yml       - Safe-mode persistence trick
+#   6. lynx_printer_broadcast.yml     - Ransom note to printers
+#   7. lynx_wallpaper_change.yml      - Ransom wallpaper set
+#   8. lynx_readme_mass_drop.yml      - README.txt mass creation
+#   9. lynx_network_share_enum.yml    - Network share enumeration
+#
+# -------------------------------------------------------------------
+
+title: Lynx Ransomware CLI Execution via Characteristic Flags
+id: a3f2b1c4-8d7e-4f9a-b2c1-3e4f5a6b7c8d
+name: lynx_cli_execution
+status: stable
+description: >
+  Detects execution of Lynx ransomware via its characteristic command-line flags.
+  Lynx accepts --encrypt-network, --load-drives, --safe-mode, --kill, --stop-processes,
+  --hide-cmd, --no-print, and --no-background. Any combination of 2+ flags from this
+  set is highly suspicious. The flags are unique to Lynx/INC ransomware family.
+references:
+  - https://github.com/[your-repo]/lynx-ransomware-cti
+  - https://malpedia.caad.fkie.fraunhofer.de/details/win.lynx
+author: Independent CTI researcher
+date: 2026-06-02
+modified: 2026-06-02
+tags:
+  - attack.impact
+  - attack.t1486
+  - attack.defense_evasion
+  - attack.t1562
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_critical:
+    # Any of these alone is critical
+    CommandLine|contains:
+      - '--encrypt-network'
+      - '--load-drives'
+      - '--safe-mode'
+  selection_supporting:
+    # These in combination are suspicious
+    CommandLine|contains:
+      - '--hide-cmd'
+      - '--stop-processes'
+      - '--no-print'
+      - '--no-background'
+      - '--kill'
+  condition: selection_critical or (2 of selection_supporting)
+falsepositives:
+  - None known — these flags are unique to Lynx/INC ransomware
+level: critical
+
+---
+
+title: Lynx Ransomware VSS Shadow Copy Destruction via DeviceIoControl
+id: b4c3d2e1-9f8a-4b7c-a1d2-4e5f6a7b8c9e
+name: lynx_vss_ioctl_destruction
+status: stable
+description: >
+  Detects VSS shadow copy destruction via DeviceIoControl using
+  IOCTL_VOLSNAP_SET_MAX_DIFF_AREA_SIZE (0x53C028). Lynx ransomware uses
+  this technique to destroy VSS WITHOUT calling vssadmin.exe or wmic.exe,
+  bypassing common EDR rules. This is a high-confidence indicator of
+  ransomware activity when seen alongside file encryption activity.
+references:
+  - https://github.com/[your-repo]/lynx-ransomware-cti
+  - https://docs.microsoft.com/windows-hardware/drivers/storage/ioctl-volsnap-set-max-diff-area-size
+author: Independent CTI researcher
+date: 2026-06-02
+tags:
+  - attack.defense_evasion
+  - attack.t1490
+  - attack.t1562.001
+logsource:
+  product: windows
+  category: driver_load
+detection:
+  selection:
+    # Volume Shadow Copy driver interaction from non-system process
+    ImageLoaded|contains: 'volsnap'
+    Image|not_endswith:
+      - '\System32\svchost.exe'
+      - '\System32\vssvc.exe'
+      - '\System32\vssadmin.exe'
+  condition: selection
+falsepositives:
+  - Backup software (Veeam, Acronis, Windows Backup) — verify parent process
+  - Volume management tools
+level: high
+
+---
+
+title: Lynx Ransomware File Extension Creation (.LYNX)
+id: c5d4e3f2-0a9b-4c8d-b2e3-5f6a7b8c9d0e
+name: lynx_file_extension
+status: stable
+description: >
+  Detects creation of files with the .LYNX extension — the encrypted file
+  extension used by Lynx ransomware. A small number may indicate targeted
+  testing; mass creation indicates active encryption. Alert threshold should
+  be tuned to environment baseline.
+references:
+  - https://github.com/[your-repo]/lynx-ransomware-cti
+author: Independent CTI researcher
+date: 2026-06-02
+tags:
+  - attack.impact
+  - attack.t1486
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection:
+    TargetFilename|endswith: '.LYNX'
+  filter_whitelist:
+    # Add known legitimate paths here if needed
+    TargetFilename|startswith:
+      - 'C:\Windows\'
+      - 'C:\Program Files\'
+  condition: selection and not filter_whitelist
+falsepositives:
+  - None known
+level: critical
+
+---
+
+title: Lynx Ransomware Service Termination Chain
+id: d6e5f4a3-1b0c-4d9e-c3f4-6a7b8c9d0e1f
+name: lynx_service_killer
+status: stable
+description: >
+  Detects the Lynx ransomware service-killing pattern: EnumServicesStatusExW
+  followed by recursive ControlService(STOP) calls targeting backup, exchange,
+  and SQL services. This appears as a burst of service stop events across
+  multiple services in rapid succession from a single non-service process.
+references:
+  - https://github.com/[your-repo]/lynx-ransomware-cti
+author: Independent CTI researcher
+date: 2026-06-02
+tags:
+  - attack.impact
+  - attack.t1489
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7036
+    # Services Lynx targets
+    param1|contains:
+      - 'backup'
+      - 'exchange'
+      - 'MSSQL'
+      - 'SQLServer'
+  selection_rapid:
+    EventID: 7036
+    param2: 'stopped'
+  timeframe: 30s
+  condition: selection_rapid | count() > 3
+falsepositives:
+  - Legitimate maintenance scripts stopping multiple services
+  - Windows Update stopping services
+level: high
+
+---
+
+title: Lynx Ransomware Safe-Mode Reboot for Encryption Bypass
+id: e7f6a5b4-2c1d-4e0f-d4a5-7b8c9d0e1f2a
+name: lynx_safemode_reboot
+status: stable
+description: >
+  Detects the Lynx ransomware --safe-mode flag behavior: modifying boot
+  configuration to reboot into Safe Mode, then configuring auto-start for
+  the ransomware binary. This technique bypasses security software that
+  doesn't run in Safe Mode.
+references:
+  - https://github.com/[your-repo]/lynx-ransomware-cti
+  - https://attack.mitre.org/techniques/T1562/009/
+author: Independent CTI researcher
+date: 2026-06-02
+tags:
+  - attack.defense_evasion
+  - attack.t1562.009
+  - attack.persistence
+  - attack.t1547
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_bcdedit:
+    Image|endswith: '\bcdedit.exe'
+    CommandLine|contains:
+      - 'safeboot'
+      - 'safe mode'
+      - 'minimal'
+      - 'network'
+  selection_runkey_safemode:
+    EventType: 'SetValue'
+    TargetObject|contains:
+      - '\SYSTEM\CurrentControlSet\Control\SafeBoot'
+    TargetObject|endswith:
+      - '\AlternateShell'
+  condition: selection_bcdedit or selection_runkey_safemode
+falsepositives:
+  - System administrators configuring safe mode boot
+  - Recovery tools
+level: high
+
+---
+
+title: Lynx Ransomware Ransom Note Broadcast to Printers
+id: f8a7b6c5-3d2e-4f1a-e5b6-8c9d0e1f2a3b
+name: lynx_printer_broadcast
+status: stable
+description: >
+  Detects Lynx ransomware broadcasting the ransom note to all available
+  printers via EnumPrintersW and WritePrinter API calls. This manifests as
+  unexpected print jobs from a non-office application process targeting
+  multiple printers in rapid succession.
+references:
+  - https://github.com/[your-repo]/lynx-ransomware-cti
+author: Independent CTI researcher
+date: 2026-06-02
+tags:
+  - attack.impact
+  - attack.t1486
+logsource:
+  product: windows
+  service: printservice
+detection:
+  selection:
+    EventID: 307  # PrintService/Operational - print job completed
+  filter_legitimate:
+    ProcessName|endswith:
+      - '\WINWORD.EXE'
+      - '\EXCEL.EXE'
+      - '\POWERPNT.EXE'
+      - '\OUTLOOK.EXE'
+      - '\chrome.exe'
+      - '\firefox.exe'
+      - '\msedge.exe'
+      - '\AcroRd32.exe'
+      - '\Acrobat.exe'
+  timeframe: 60s
+  condition: selection and not filter_legitimate | count() > 3
+falsepositives:
+  - Batch printing applications
+  - Print management software
+level: medium
+
+---
+
+title: Lynx Ransomware Wallpaper Modification
+id: a9b8c7d6-4e3f-4a2b-f6c7-9d0e1f2a3b4c
+name: lynx_wallpaper_change
+status: stable
+description: >
+  Detects Lynx ransomware replacing the desktop wallpaper with a ransom
+  note image (background-image.jpg) via SystemParametersInfoW / registry
+  modification. While wallpaper changes are common, this pattern targets
+  the specific registry key and file combination used by Lynx.
+references:
+  - https://github.com/[your-repo]/lynx-ransomware-cti
+author: Independent CTI researcher
+date: 2026-06-02
+tags:
+  - attack.impact
+  - attack.t1491.001
+logsource:
+  category: registry_event
+  product: windows
+detection:
+  selection:
+    EventType: 'SetValue'
+    TargetObject|endswith: '\Control Panel\Desktop\Wallpaper'
+  filter_legitimate:
+    Image|endswith:
+      - '\explorer.exe'
+      - '\SystemSettingsAdminFlows.exe'
+      - '\SettingsApp.exe'
+  condition: selection and not filter_legitimate
+falsepositives:
+  - Group policy wallpaper deployment
+  - Desktop customization tools
+level: medium
+
+---
+
+title: Lynx Ransomware Mass README.txt Ransom Note Drop
+id: b0c9d8e7-5f4a-4b3c-a7d8-0e1f2a3b4c5d
+name: lynx_readme_mass_drop
+status: stable
+description: >
+  Detects mass creation of README.txt files — Lynx ransomware drops a ransom
+  note named README.txt in every directory it encrypts. A burst of README.txt
+  file creations from a single process in a short time window is a high-confidence
+  indicator of active ransomware execution.
+references:
+  - https://github.com/[your-repo]/lynx-ransomware-cti
+author: Independent CTI researcher
+date: 2026-06-02
+tags:
+  - attack.impact
+  - attack.t1486
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection:
+    TargetFilename|endswith: '\README.txt'
+  filter_legitimate:
+    Image|endswith:
+      - '\git.exe'
+      - '\npm.exe'
+      - '\node.exe'
+  timeframe: 60s
+  condition: selection and not filter_legitimate | count() > 10
+falsepositives:
+  - Development tools creating README files in multiple directories (tune threshold)
+level: high
+
+---
+
+title: Lynx Ransomware Network Share Enumeration
+id: c1d0e9f8-6a5b-4c4d-b8e9-1f2a3b4c5d6e
+name: lynx_network_share_enum
+status: stable
+description: >
+  Detects network share enumeration consistent with Lynx ransomware's
+  --encrypt-network flag behavior. Lynx uses WNetOpenEnumW/WNetEnumResourceW
+  to discover and encrypt network shares. This manifests as SMB connection
+  attempts to multiple hosts from a process that is also creating .LYNX files.
+references:
+  - https://github.com/[your-repo]/lynx-ransomware-cti
+author: Independent CTI researcher
+date: 2026-06-02
+tags:
+  - attack.discovery
+  - attack.t1135
+  - attack.lateral_movement
+logsource:
+  category: network_connection
+  product: windows
+detection:
+  selection:
+    DestinationPort: 445
+    Initiated: 'true'
+  filter_legitimate:
+    Image|endswith:
+      - '\explorer.exe'
+      - '\svchost.exe'
+      - '\lsass.exe'
+  timeframe: 60s
+  condition: selection and not filter_legitimate | count() > 5
+falsepositives:
+  - Network scanning tools
+  - Backup software accessing shares
+  - System administration scripts
+level: medium

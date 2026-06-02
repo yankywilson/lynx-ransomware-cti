@@ -1,0 +1,48 @@
+type,value,confidence,first_seen,last_seen,notes,tlp
+sha256,571f5de9dd0d509ed7e5242b9b7473c2b2cbb36ba64d38b32122a0a337d6cf8b,100,2024-01-01,2026-06-02,Lynx ransomware sample - this investigation,TLP:CLEAR
+md5,d972bbbb3edb0e5ab5751b911f3dda17,100,2024-01-01,2026-06-02,Lynx ransomware sample,TLP:CLEAR
+imphash,b236e3a7e5fec7df716fb0039d0fca72,80,2024-01-01,2026-06-02,Shared with 2 Lynx + 2 INC samples,TLP:CLEAR
+ip,79.143.185.122,95,2020-12-28,2026-06-02,Operator VPS - Contabo AS51167 Frankfurt - LIVE,TLP:CLEAR
+domain,ransom.it-dep.com,95,2024-10-16,2026-06-01,Lynx victim negotiation portal,TLP:CLEAR
+domain,cve.it-dep.com,90,2024-10-23,2026-06-02,Lynx panel subdomain,TLP:CLEAR
+domain,m.it-dep.com,85,2025-01-20,2026-06-02,Lynx management subdomain,TLP:CLEAR
+domain,it-dep.com,85,2024-10-16,2026-06-02,Lynx operator domain eTLD+1,TLP:CLEAR
+domain,lynxblog.net,90,2024-07-21,2026-05-15,Lynx clearnet leak site - fast-flux,TLP:CLEAR
+domain,meradmin.lynxblog.net,80,2024-11-01,2026-05-01,Lynx operator admin panel subdomain,TLP:CLEAR
+domain,examexcel.com,60,2020-12-28,2026-06-02,Operator personal domain (15yr) - NOT directly malicious,TLP:CLEAR
+domain,anacondasweden.com,55,2020-12-28,2026-05-22,Operator personal domain - NXDOMAIN/GoDaddy hold,TLP:CLEAR
+onion,lynxchatly4zludmhmi75jrwhycnoqvkxb4prohxmyzf4euf5gjxroad.onion,90,2024-07-01,2026-06-02,Lynx chat portal primary,TLP:CLEAR
+onion,lynxchatfw4rgsclp4567i4llkqjr2kltaumwwobxdik3qa2oorrknad.onion,85,2024-07-01,2026-06-02,Lynx chat mirror 1,TLP:CLEAR
+onion,lynxchatohmppv6au67lloc2vs6chy7nya7dsu2hhs55mcjxp2joglad.onion,85,2024-07-01,2026-06-02,Lynx chat mirror 2,TLP:CLEAR
+onion,lynxchatbykq2vycvyrtjqb3yuj4ze2wvdubzr2u6b632trwvdbsgmyd.onion,85,2024-07-01,2026-06-02,Lynx chat mirror 3,TLP:CLEAR
+onion,lynxchatde4spv5x6xlwxf47jdo7wtwwgikdoeroxamphu3e7xx5doqd.onion,85,2024-07-01,2026-06-02,Lynx chat mirror 4,TLP:CLEAR
+onion,lynxchatdy3tgcuijsqofhssopcepirjfq2f4pvb5qd4un4dhqyxswqd.onion,85,2024-07-01,2026-06-02,Lynx chat mirror 5,TLP:CLEAR
+onion,lynxchatdykpoelffqlvcbtry6o7gxk3rs2aiagh7ddz5yfttd6quxqd.onion,85,2024-07-01,2026-06-02,Lynx chat mirror 6,TLP:CLEAR
+onion,lynxch2k5xi35j7hlbmwl7d6u2oz4vp2wqp6qkwol624cod3d6iqiyqd.onion,85,2024-07-01,2026-06-02,Lynx chat mirror 7,TLP:CLEAR
+onion,lynxblogxstgzsarfyk2pvhdv45igghb4zmthnzmsipzeoduruz3xwqd.onion,90,2024-07-01,2026-06-02,Lynx blog primary,TLP:CLEAR
+onion,lynxblogco7r37jt7p5wrmfxzqze7ghxw6rihzkqc455qluacwotciyd.onion,85,2024-07-01,2026-06-02,Lynx blog mirror 1,TLP:CLEAR
+onion,lynxblogijy4jfoblgix2klxmkbgee4leoeuge7qt4fpfkj4zbi2sjyd.onion,85,2024-07-01,2026-06-02,Lynx blog mirror 2,TLP:CLEAR
+onion,lynxblogmx3rbiwg3rpj4nds25hjsnrwkpxt5gaznetfikz4gz2csyad.onion,85,2024-07-01,2026-06-02,Lynx blog mirror 3,TLP:CLEAR
+onion,lynxblogoxllth4b46cfwlop5pfj4s7dyv37yuy7qn2ftan6gd72hsad.onion,85,2024-07-01,2026-06-02,Lynx blog mirror 4,TLP:CLEAR
+onion,lynxblogtwatfsrwj3oatpejwxk5bngqcd5f7s26iskagfu7ouaomjad.onion,85,2024-07-01,2026-06-02,Lynx blog mirror 5,TLP:CLEAR
+onion,lynxblogxutufossaeawlij3j3uikaloll5ko6grzhkwdclrjngrfoid.onion,85,2024-07-01,2026-06-02,Lynx blog mirror 6,TLP:CLEAR
+ssh_fingerprint,1a0719f5a605ad10aaf7fd5cf88486eb9dd387845e3c9830e175e310c1cc6fe2,95,2026-06-02,2026-06-02,SSH host key for 79.143.185.122 - unique,TLP:CLEAR
+hassh,425d29fe50d8e4f5e37efb6e24bcf660,75,2026-06-02,2026-06-02,SSH server HASSH fingerprint,TLP:CLEAR
+tls_fingerprint,c1dd377b16be897636a006c32924e4ccd2396a1c592d48ac5dfcb250f09931f5,90,2024-10-23,2026-06-02,Self-signed myVesta cert CN=cve - operator panel,TLP:CLEAR
+http_etag,W/"4be-6252baa087061",90,2024-10-23,2026-06-02,Panel ETag port 443 - content fingerprint,TLP:CLEAR
+http_etag,"43e-6249adf3a1b20-gzip",85,2024-10-16,2026-06-02,Default page ETag port 80,TLP:CLEAR
+favicon_md5,68b329da9893e34099c7d8ad5cb9c940,70,2026-06-02,2026-06-02,myVesta admin panel favicon port 8083,TLP:CLEAR
+crypto_pubkey_b64,8SPEMzUSI5vf/cJjobbBepBaX7XT6QT1J8MnZ+IEG3g=,100,2024-01-01,2026-06-02,Curve25519 attacker pubkey - campaign-unique,TLP:CLEAR
+crypto_pubkey_hex,f123c4333512239bdffdc263a1b6c17a905a5fb5d3e904f527c32767e2041b78,100,2024-01-01,2026-06-02,Curve25519 attacker pubkey hex - campaign-unique,TLP:CLEAR
+pdb_path,E:\Lynx\Release\Lynx.pdb,90,2024-01-01,2026-06-02,PDB path from binary - code lineage marker,TLP:CLEAR
+file_extension,.LYNX,95,2024-07-01,2026-06-02,Encrypted file extension,TLP:CLEAR
+file_name,README.txt,70,2024-07-01,2026-06-02,Ransom note filename (generic - use with context),TLP:CLEAR
+registry_key,HKCU\Control Panel\Desktop\Wallpaper,70,2024-07-01,2026-06-02,Wallpaper registry key modified by Lynx,TLP:CLEAR
+ip,147.45.198.222,70,2025-05-13,2025-05-15,lynxblog.net fast-flux IP - AS212701,TLP:CLEAR
+ip,185.72.144.221,70,2025-05-04,2025-05-10,lynxblog.net fast-flux IP - AS35278,TLP:CLEAR
+ip,45.135.233.154,70,2024-10-18,2024-11-04,lynxblog.net fast-flux IP - AS214822,TLP:CLEAR
+ip,45.131.40.164,70,2024-10-10,2024-10-14,lynxblog.net fast-flux IP - AS49505 Selectel,TLP:CLEAR
+ip,5.101.51.195,70,2024-08-30,2024-08-31,lynxblog.net fast-flux IP - AS49505 Selectel,TLP:CLEAR
+ip,87.228.17.130,70,2024-07-29,2024-07-30,lynxblog.net fast-flux IP - AS49505 Selectel,TLP:CLEAR
+ip,94.26.225.133,70,2024-08-03,2024-08-08,lynxblog.net fast-flux IP - AS49505 Selectel,TLP:CLEAR
+ip,80.249.147.29,70,2024-08-21,2024-08-27,lynxblog.net fast-flux IP - AS49505 Selectel,TLP:CLEAR
