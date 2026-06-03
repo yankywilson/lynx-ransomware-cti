@@ -6,119 +6,112 @@
 ## Architecture Overview
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                    VICTIM PERSPECTIVE                        │
-│                                                             │
-│  1. Files encrypted offline (no network required)           │
-│  2. Victim reads README.txt → visits negotiation portal     │
-│  3. Leak site used for public pressure                      │
-└─────────────────────┬───────────────────────────────────────┘
-                      │
-         ┌────────────┴────────────┐
-         │                         │
-         ▼                         ▼
-  NEGOTIATION PORTALS          LEAK SITE
-  ransom.it-dep.com            lynxblog.net
-  (8 onion mirrors)            (8 onion mirrors)
-         │                         │
-         └────────┬────────────────┘
-                  │
-                  ▼
-     ┌────────────────────────┐
-     │   79.143.185.122       │
-     │   Contabo vmi464972    │
-     │   Frankfurt, DE        │
-     │   AS51167              │
-     │                        │
-     │   Active since Dec'20  │
-     │   LIVE Jun 2026        │
-     │                        │
-     │   Ports:               │
-     │   :21  FTP             │
-     │   :22  SSH             │
-     │   :25  SMTP (Exim)     │
-     │   :80  HTTP (myVesta)  │
-     │   :443 Panel (nginx)   │
-     │   :8083 Admin panel    │
-     └────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│                     VICTIM PERSPECTIVE                        │
+│  1. Files encrypted offline — zero network C2 required       │
+│  2. Victim reads README.txt → visits negotiation portal      │
+│  3. Leak site used for public pressure / double extortion    │
+└──────────────────────┬───────────────────────────────────────┘
+                       │
+          ┌────────────┴────────────┐
+          │                         │
+          ▼                         ▼
+   NEGOTIATION PORTALS          LEAK SITE
+   ransom.it-dep.com            lynxblog.net
+   + 8 onion mirrors            + 8 onion mirrors
+          │                         │
+          └─────────┬───────────────┘
+                    │
+                    ▼
+      ┌─────────────────────────────┐
+      │      79.143.185.122         │
+      │      Contabo vmi464972      │
+      │      Frankfurt DE AS51167   │
+      │                             │
+      │  On Contabo since 2011      │
+      │  Same IP since 2013         │
+      │  Lynx infra added Oct 2024  │
+      │  LIVE June 2026             │
+      │                             │
+      │  :21   FTP                  │
+      │  :22   SSH                  │
+      │  :25/465/587/2525  SMTP     │
+      │  :53   DNS                  │
+      │  :80   HTTP (myVesta)       │
+      │  :110/995  POP3             │
+      │  :143/993  IMAP             │
+      │  :443  Panel (nginx)        │
+      │  :8083 myVesta Admin        │
+      └─────────────────────────────┘
 ```
 
 ---
 
-## Component 1: Operator VPS (Stable)
+## Component 1 — Operator VPS (Stable, Personal)
 
 **IP:** `79.143.185.122`
-**Host:** `vmi464972.contaboserver.net`
-**Provider:** Contabo GmbH (AS51167), Frankfurt DE
+**Hostname:** `vmi464972.contaboserver.net`
+**Provider:** Contabo GmbH, Frankfurt DE, AS51167
 **OS:** Debian Linux 12 (Bookworm)
-**Control Panel:** myVesta (open-source VestaCP fork)
-**Active:** December 28, 2020 → June 2, 2026 (today)
+**Control panel:** myVesta (VestaCP fork), admin on `:8083`
 
-### All domains resolved to this IP
+This is not a throwaway bulletproof host. It is the operator's **personal long-term server** — on the same IP since March 2013, over 13 years. The operator has been a continuous Contabo customer since July 2011. Lynx infrastructure was added to this pre-existing personal machine in October 2024. This is a critical OPSEC failure — criminal infrastructure deployed onto a 13-year-old personal server.
 
-| Domain | Since | Until | Type |
-|---|---|---|---|
-| `examexcel.com` | 2020-12-28 | 2026-06-02 | Personal (15yr old domain) |
-| `vmi464972.contaboserver.net` | 2020-12-28 | 2026-06-02 | Contabo hostname |
-| `anacondasweden.com` | 2020-12-28 | 2026-04-15 | Personal (moved to AWS) |
-| `vmi98404.contabo.host` | 2021-01-16 | 2026-05-23 | Earlier Contabo alias |
-| `companiesservices.ddevops.com` | 2021-01-16 | 2026-01-04 | Unknown |
-| `ascoolsida.johlidtest.jonkoping.nordlo.cloud` | 2023-10-20 | 2026-05-31 | Swedish IT test domain |
-| `ransom.it-dep.com` | 2024-10-16 | 2026-06-01 | **Lynx victim portal** |
-| `cve.it-dep.com` | 2024-10-23 | 2026-06-02 | **Lynx panel** |
-| `m.it-dep.com` | 2025-01-20 | 2026-06-02 | **Lynx management** |
+### Server Fingerprints
 
-### Server fingerprints
-
-| Fingerprint Type | Value |
+| Type | Value |
 |---|---|
 | SSH host key SHA256 | `1a0719f5a605ad10aaf7fd5cf88486eb9dd387845e3c9830e175e310c1cc6fe2` |
 | SSH HASSH | `425d29fe50d8e4f5e37efb6e24bcf660` |
-| TLS cert SHA256 (`:443`) | `c1dd377b16be897636a006c32924e4ccd2396a1c592d48ac5dfcb250f09931f5` |
-| ETag (`:443`) | `W/"4be-6252baa087061"` |
-| ETag (`:80`) | `"43e-6249adf3a1b20-gzip"` |
-| Favicon MD5 (`:8083`) | `68b329da9893e34099c7d8ad5cb9c940` |
+| TLS cert SHA256 `:443` | `c1dd377b16be897636a006c32924e4ccd2396a1c592d48ac5dfcb250f09931f5` |
+| TLS cert subject | `O=myVesta Control Panel, CN=cve, emailAddress=info@cve` |
+| ETag `:443` | `W/"4be-6252baa087061"` |
+| ETag `:80` | `"43e-6249adf3a1b20-gzip"` |
+| Favicon MD5 `:8083` | `68b329da9893e34099c7d8ad5cb9c940` |
+| Reverse DNS | `vmi464972.contaboserver.net` |
 
-### Self-signed certificate detail
-```
-Subject:  C=US, ST=California, L=San Francisco
-          O=myVesta Control Panel, OU=IT
-          CN=cve, emailAddress=info@cve
-Issuer:   Self-signed
-Created:  2024-10-23 21:35:31 UTC
-Expires:  2025-10-23 21:35:31 UTC
-Algorithm: SHA256-RSA, 4096-bit
-```
+The self-signed TLS cert on `:443` was auto-generated by myVesta. The operator configured their internal hostname as **`cve`** — visible in `CN=cve` and `emailAddress=info@cve`. This leaked the operator's chosen internal server nickname.
+
+### All Domains Co-Hosted on This IP
+
+| Domain | On this IP since | Until | Type |
+|---|---|---|---|
+| `examexcel.com` | 2013-03-05 | 2026-06-02 | Personal — 15yr old domain |
+| `vmi464972.contaboserver.net` | 2013-03-05 | 2026-06-02 | Contabo hostname |
+| `vmi98404.contabo.host` | 2021-01-16 | 2026-05-23 | Earlier Contabo alias |
+| `anacondasweden.com` | 2020-12-28 | 2026-04-15 | Personal — moved to AWS Apr 2026 |
+| `companiesservices.ddevops.com` | 2021-01-16 | 2026-01-04 | Unknown purpose |
+| `ascoolsida.johlidtest.jonkoping.nordlo.cloud` | 2023-10-20 | 2026-05-31 | Swedish IT company test domain |
+| `ransom.it-dep.com` | 2024-10-16 | 2026-06-01 | **Lynx victim portal** |
+| `cve.it-dep.com` | 2024-10-23 | 2026-06-02 | **Lynx panel subdomain** |
+| `m.it-dep.com` | 2025-01-20 | 2026-06-02 | **Lynx management subdomain** |
 
 ---
 
-## Component 2: Leak Site (Fast-Flux)
+## Component 2 — Leak Site (Fast-Flux)
 
 **Domain:** `lynxblog.net`
-**NS:** `a.dnspod.com`, `b.dnspod.com`, `c.dnspod.com`
-**Clearnet live:** July 21, 2024 – May 15, 2025 (Validin last observation)
+**Nameservers:** `a.dnspod.com`, `b.dnspod.com`, `c.dnspod.com`
+**Active:** July 21, 2024 → May 15, 2025 (last Validin observation)
 
-**Rotation pattern:** IP changes every 1–7 days
-**IP count:** 90+ unique IPs identified
-**Dominant ASN:** AS49505 (Selectel, Russia)
+The leak site uses aggressive fast-flux rotation — 90+ unique IPs, each live only 1–7 days before rotating. All IPs are Russian or Eastern European bulletproof ASNs, dominated by Selectel (Russia, AS49505).
 
-### ASN breakdown
+### ASN Breakdown
 
-| ASN | Provider | Country | Approximate % |
+| ASN | Provider | Country | Frequency |
 |---|---|---|---|
-| AS49505 | Selectel | Russia | ~25% |
-| AS26383 | Multiple | Russia | ~15% |
-| AS35278 | Multiple | Russia | ~10% |
-| AS214822 | Multiple | Russia/EE | ~8% |
-| AS207713 | Multiple | Estonia | ~8% |
-| AS212701 | Multiple | Russia | ~7% |
-| AS50053 | Multiple | Russia | ~6% |
-| AS396982 | Google Cloud | USA | ~5% (fronting) |
-| Other | Various | Mixed | ~16% |
+| AS49505 | Selectel | Russia | Highest |
+| AS26383 | Multiple | Russia | High |
+| AS35278 | Multiple | Russia | High |
+| AS214822 | Multiple | Russia | High |
+| AS207713 | Multiple | Estonia | High |
+| AS212701 | Multiple | Russia | Medium |
+| AS50053 | Multiple | Russia | Medium |
+| AS396982 | Google Cloud | USA | Occasional front hop |
 
-### Fast-flux IP list (selected, see iocs/ips.txt for full list)
+### Selected Fast-Flux IPs (see iocs/ips.txt for full list of 90+)
 
-| IP | ASN | Period |
+| IP | ASN | Active window |
 |---|---|---|
 | `147.45.198.222` | AS212701 | 2025-05-13 → 2025-05-15 |
 | `185.72.144.221` | AS35278 | 2025-05-04 → 2025-05-10 |
@@ -126,28 +119,27 @@ Algorithm: SHA256-RSA, 4096-bit
 | `45.131.40.164` | AS49505 | 2024-10-10 → 2024-10-14 |
 | `5.101.51.195` | AS49505 | 2024-08-30 → 2024-08-31 |
 | `87.228.17.130` | AS49505 | 2024-07-29 → 2024-07-30 |
-| `185.68.93.233` | AS56577 | 2024-07-21 → 2024-07-22 (first) |
+| `185.68.93.233` | AS56577 | 2024-07-21 (first observed) |
 
 ---
 
-## Component 3: Negotiation Portal
+## Component 3 — Negotiation Portals
 
 **Clearnet:** `ransom.it-dep.com` → `79.143.185.122`
-**Primary onion:** `lynxchatly4zludmhmi75jrwhycnoqvkxb4prohxmyzf4euf5gjxroad.onion`
 
-### All onion chat addresses
+### All 8 Chat Onion Addresses
 ```
 lynxchatly4zludmhmi75jrwhycnoqvkxb4prohxmyzf4euf5gjxroad.onion/login  (primary)
 lynxchatfw4rgsclp4567i4llkqjr2kltaumwwobxdik3qa2oorrknad.onion/login   (mirror 1)
-lynxchatohmppv6au67lloc2vs6chy7nya7dsu2hhs55mcjxp2joglad.onion/login    (mirror 2)
-lynxchatbykq2vycvyrtjqb3yuj4ze2wvdubzr2u6b632trwvdbsgmyd.onion/login   (mirror 3)
-lynxchatde4spv5x6xlwxf47jdo7wtwwgikdoeroxamphu3e7xx5doqd.onion/login   (mirror 4)
-lynxchatdy3tgcuijsqofhssopcepirjfq2f4pvb5qd4un4dhqyxswqd.onion/login   (mirror 5)
-lynxchatdykpoelffqlvcbtry6o7gxk3rs2aiagh7ddz5yfttd6quxqd.onion/login   (mirror 6)
-lynxch2k5xi35j7hlbmwl7d6u2oz4vp2wqp6qkwol624cod3d6iqiyqd.onion/login  (mirror 7)
+lynxchatohmppv6au67lloc2vs6chy7nya7dsu2hhs55mcjxp2joglad.onion/login   (mirror 2)
+lynxchatbykq2vycvyrtjqb3yuj4ze2wvdubzr2u6b632trwvdbsgmyd.onion/login  (mirror 3)
+lynxchatde4spv5x6xlwxf47jdo7wtwwgikdoeroxamphu3e7xx5doqd.onion/login  (mirror 4)
+lynxchatdy3tgcuijsqofhssopcepirjfq2f4pvb5qd4un4dhqyxswqd.onion/login  (mirror 5)
+lynxchatdykpoelffqlvcbtry6o7gxk3rs2aiagh7ddz5yfttd6quxqd.onion/login  (mirror 6)
+lynxch2k5xi35j7hlbmwl7d6u2oz4vp2wqp6qkwol624cod3d6iqiyqd.onion/login (mirror 7)
 ```
 
-### All onion blog addresses
+### All 8 Blog Onion Addresses
 ```
 lynxblogxstgzsarfyk2pvhdv45igghb4zmthnzmsipzeoduruz3xwqd.onion/  (primary)
 lynxblogco7r37jt7p5wrmfxzqze7ghxw6rihzkqc455qluacwotciyd.onion/  (mirror 1)
@@ -161,79 +153,148 @@ lynxblog.net/                                                       (clearnet mi
 
 ---
 
-## Component 4: Operator Domain (it-dep.com)
+## Component 4 — Operator Domain (it-dep.com)
 
 **Registered:** October 2024
-**Cloudflare-fronted:** Yes (wildcard cert via Cloudflare TLS)
-**Subdomains on same VPS:**
+**Cloudflare-fronted:** Yes
+**Wildcard cert:** `*.it-dep.com` via Cloudflare TLS (no registrant identity in cert)
 
-| Subdomain | Purpose | Active |
-|---|---|---|
-| `ransom.it-dep.com` | Victim portal | ✅ |
-| `cve.it-dep.com` | Panel (internal name "cve") | ✅ |
-| `m.it-dep.com` | Management/mobile | ✅ |
+### Certificate History
+- First cert: **November 18, 2024** — domain activation date
+- 18 certs total through May 2026
+- Dual issuance: Google Trust Services (WE1) + Let's Encrypt (E7/E8) from Nov 2025
+- All wildcard `*.it-dep.com` — no specific subdomain certs
 
-**Certificate history:** 18 certs from Nov 2024 → May 2026
-**Issuers:** Google Trust Services (WE1), Let's Encrypt (E7/E8)
-**All wildcard `*.it-dep.com`** — no specific subdomain certs logged
+### Active Subdomains
+
+| Subdomain | Purpose | First seen | Status |
+|---|---|---|---|
+| `ransom.it-dep.com` | Victim negotiation portal | 2024-10-16 | Active |
+| `cve.it-dep.com` | Panel (internal name "cve") | 2024-10-23 | Active |
+| `m.it-dep.com` | Management/mobile | 2025-01-20 | Active |
 
 ---
 
-## Component 5: Admin Panel
+## Component 5 — Operator Admin Panel
 
 **Subdomain:** `meradmin.lynxblog.net`
 **Linked IP:** `46.173.214.156` (AS47196)
-**Panel type:** Custom Lynx RaaS admin panel (operator-facing)
-**Evidence source:** Maltrail, @RakeshKrish12, TheRavenFile IOC repo
+**Purpose:** Operator-facing Lynx RaaS admin panel
+**Source:** Maltrail, @RakeshKrish12, TheRavenFile IOC repo
 
 ---
 
 ## Operator Personal Infrastructure
 
-### examexcel.com
-- Created: 2010 (15+ years old)
-- Registrar: REGISTER S.P.A. (Italian)
-- Registrant: Privacy-protected; state=**St Helier (Jersey)**, country=**GB**
-- Tech: Namesco Limited (UK hosting)
-- Nameservers: Phase8.net (UK)
-- MX: Namesco email forwarding (`fwd0/1/2.hosts.co.uk`)
-- Current IP: `79.143.185.122` (since Dec 2020)
-- Previous: `79.143.180.217` (Contabo, pre-2013), `85.233.160.22` (Namesco UK, ~2011)
+### examexcel.com — Full Historical Timeline
+
+The operator's personal domain, registered 2010. Has never been built into a real website — exists solely to hold a `@examexcel.com` email address via Namesco forwarding. The complete DNS and IP history reveals an 18-year continuous relationship with the same UK hosting provider.
+
+#### IP History (SecurityTrails + ViewDNS)
+
+| IP | Provider | Period | Duration |
+|---|---|---|---|
+| `85.233.160.22` | Namesco Limited UK | 2008-09-01 → 2011-07-07 | ~3 years |
+| `79.143.180.217` | Contabo GmbH | 2011-07-07 → 2013-03-05 | ~18 months |
+| `79.143.185.122` | Contabo GmbH | 2013-03-05 → 2026-06-02 | **13+ years** |
+
+> The 2008-09 date predates the whois creation date of 2010-08-27. This is likely a SecurityTrails data artifact from the shared Namesco hosting IP, not evidence of earlier registration.
+
+#### Nameserver History
+- `ns0/1/2.phase8.net` — **2008-09-01 → 2026-06-02** (18 years, never changed)
+- Phase8 is a UK hosting brand. `ns0.phase8.net` resolves to `81.88.63.114` (Register.IT S.p.A, Italy) — Phase8's DNS infrastructure runs on Italian parent-company servers. The Italian registrar appearance in whois is a Phase8 infrastructure artifact — not a nationality indicator.
+
+#### Mail Server History
+
+| Mail servers | Period | Notes |
+|---|---|---|
+| `fwd0/1/2.hosts.co.uk` | 2008-09 → 2011-07 | Namesco forwarding |
+| `hermes.hosts.co.uk` + `athena.hosts.co.uk` | 2017-05 → 2018-05 | Namesco direct SMTP |
+| `fwd0/1/2.hosts.co.uk` | 2018-05 → 2026-06 | Namesco forwarding (current) |
+
+Email sent to `@examexcel.com` is currently forwarded by Namesco to an undisclosed destination. The forwarding target is only accessible via the Namesco account — not visible in DNS. The operator actively used Namesco SMTP (`smtp.hosts.co.uk`, `outgoing-smtp.namesco.net`) between 2017 and 2018, confirming a live Namesco account.
+
+#### SPF Record History
+
+| Period | Record |
+|---|---|
+| 2017-05-26 → 2018-03-20 | `v=spf1 mx a:smtp.hosts.co.uk a:outgoing-smtp.namesco.net ~all` |
+| 2018-03-20 → 2018-05-20 | `v=spf1 include:spf.hosts.co.uk ~all` |
+| 2018-05-20 → present | *(empty — no SPF)* |
+
+#### Whois (current)
+- **Registrar:** REGISTER S.P.A. (register.it)
+- **Created:** 2010-08-27
+- **Registrant country:** GB (United Kingdom)
+- **Registrant state:** **St Helier** (Jersey, Channel Islands)
+- **Tech org:** Namesco Limited
+- **All other fields:** Privacy-protected
 
 ### anacondasweden.com
-- Created: April 10, 2020
-- Registrar: GoDaddy (moved from Phase8/Namesco in April 2026)
-- Status: **NXDOMAIN** (clientRenewProhibited — GoDaddy hold active)
-- Moved from Contabo VPS → AWS Global Accelerator (April 16, 2026)
-- AWS IPs: `13.248.213.45`, `76.223.67.189`
-- First CT cert: April 10, 2020 (predates Lynx by 4+ years)
+
+| Property | Value |
+|---|---|
+| Created | 2020-04-10 |
+| First CT cert | 2020-04-10 (Let's Encrypt) |
+| Registrar | GoDaddy.com LLC (moved from Phase8/Namesco April 2026) |
+| Status | **NXDOMAIN** — `clientRenewProhibited` GoDaddy hold active |
+| On Contabo VPS | 2020-12-28 → 2026-04-15 |
+| Moved to | AWS Global Accelerator (`13.248.213.45`, `76.223.67.189`) April 16, 2026 |
+| Went NXDOMAIN | Between 2026-05-22 and 2026-06-02 |
+
+The domain moved off the Contabo VPS to AWS on the exact same day GoDaddy certs were issued (April 16, 2026) — a deliberate and rapid separation of the personal domain from the Lynx infrastructure. The `clientRenewProhibited` status is anomalous and may indicate a GoDaddy abuse hold or administrative action.
 
 ---
 
-## Pivot Methodology Applied
+## Pivot Methodology
 
 ```
-Binary artifacts
+Binary analysis
     │
-    ├── Curve25519 pubkey → VT content search → sibling sample cluster
-    ├── PDB path → code lineage confirmation
-    └── Ransom note (base64 decoded) → onions + lynxblog.net
-                                              │
-                                              ▼
-                               Validin passive DNS → 90+ fast-flux IPs
-                               Validin link graph → ransom.it-dep.com
-                                                     79.143.185.122
-                                                              │
-                                                              ▼
-                                               Censys full host profile
-                                               → 14 services mapped
-                                               → TLS cert (CN=cve)
-                                               → ETag fingerprints
-                                               → Personal domains leaked
-                                                              │
-                                                              ▼
-                                          Passive DNS (Validin) → examexcel.com
-                                          crt.sh → it-dep.com cert timeline
-                                          Whois → Jersey GB registrant
-                                          IP history → UK hosting 2010-2013
+    ├── Ransom note (base64) ──► 8 chat onions + 8 blog onions + lynxblog.net
+    │                                    │
+    │                            Validin passive DNS
+    │                                    │
+    │                    ┌───────────────┴──────────────────┐
+    │                    │                                  │
+    │             90+ fast-flux IPs                 ransom.it-dep.com
+    │             (RU/EE bulletproof)               79.143.185.122
+    │                                                       │
+    ├── Curve25519 pubkey ──► VT content search ──► sibling sample cluster
+    │
+    └── PDB path ──► code lineage confirmation (INC → Lynx)
+
+79.143.185.122 (Censys full scan)
+    │
+    ├── 14 services mapped
+    ├── Self-signed cert CN=cve (myVesta OPSEC artifact)
+    ├── ETag fingerprints (panel pivot)
+    └── Personal domains leaked in passive DNS
+              │
+              ├── examexcel.com
+              │       │
+              │       ├── SecurityTrails: 18yr Namesco customer, on Contabo since 2011
+              │       ├── Whois: GB/Jersey registrant, Italian registrar (Phase8 artifact)
+              │       └── IP history: Namesco UK 2008 → Contabo 2011 → same VPS 2013
+              │
+              └── anacondasweden.com
+                      │
+                      ├── crt.sh: active since Apr 2020, GoDaddy cert Apr 2026
+                      ├── Validin: moved to AWS Apr 2026 (same day as GoDaddy cert)
+                      └── Status: NXDOMAIN, clientRenewProhibited (GoDaddy hold)
 ```
+
+---
+
+## Third-Party Corroboration
+
+All Lynx infrastructure in this report is independently confirmed by:
+
+| Source | What they tag |
+|---|---|
+| Maltrail (stamparm) | `lynxblog.net` → `inc_ransomware.txt` |
+| usom.gov.tr | `lynxblog.net` → malicious URL list |
+| @AlvieriD (X/Twitter) | lynxblog.net, Lynx infrastructure |
+| TheRavenFile (GitHub) | INC/Lynx domain IOC repository |
+| Halcyon TRIP | Lynx = INC successor, RaaS operation |
+| ProvenData | INC/Lynx crypto confirmed |
